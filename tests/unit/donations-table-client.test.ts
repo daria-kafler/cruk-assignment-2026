@@ -2,17 +2,17 @@ import { GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Donation } from '../../src/models/donation';
 import {
+  DonationsTableClient,
   type DynamoDbCommandSender,
-  DynamoDbDonationRepository,
-} from '../../src/db/dynamodb-donation-db';
+} from '../../src/db/donations-table-client';
 
-describe('DynamoDbDonationRepository', () => {
+describe('DonationsTableClient', () => {
   let send: ReturnType<typeof vi.fn>;
-  let repository: DynamoDbDonationRepository;
+  let tableClient: DonationsTableClient;
 
   beforeEach(() => {
     send = vi.fn();
-    repository = new DynamoDbDonationRepository(
+    tableClient = new DonationsTableClient(
       'DonationsTable',
       { send } as unknown as DynamoDbCommandSender,
     );
@@ -30,7 +30,7 @@ describe('DynamoDbDonationRepository', () => {
     send.mockResolvedValueOnce({});
 
     // WHEN
-    const saveOutcome = await repository.save(newDonation);
+    const saveOutcome = await tableClient.save(newDonation);
 
     // THEN
     expect(saveOutcome).toEqual({ created: true, donation: newDonation });
@@ -73,7 +73,7 @@ describe('DynamoDbDonationRepository', () => {
     });
 
     // WHEN
-    const duplicateSaveOutcome = await repository.save({
+    const duplicateSaveOutcome = await tableClient.save({
       ...existingDonation,
       createdAt: '2026-12-16T12:05:00.000Z',
     });
@@ -102,7 +102,7 @@ describe('DynamoDbDonationRepository', () => {
     });
 
     // WHEN
-    const userDonations = await repository.findByUserId('user-1');
+    const userDonations = await tableClient.findByUserId('user-1');
 
     // THEN
     expect(userDonations).toEqual([
@@ -158,7 +158,7 @@ describe('DynamoDbDonationRepository', () => {
     });
 
     // WHEN
-    const allUserDonations = await repository.findByUserId('user-1');
+    const allUserDonations = await tableClient.findByUserId('user-1');
 
     // THEN
     expect(allUserDonations.map((d) => d.donationId)).toEqual(['don-1', 'don-2']);
@@ -176,8 +176,8 @@ describe('DynamoDbDonationRepository', () => {
     send.mockRejectedValueOnce(conditionalError);
 
     // WHEN
-    const firstClaim = await repository.tryClaimMilestone('user-1', 2);
-    const secondClaim = await repository.tryClaimMilestone('user-1', 2);
+    const firstClaim = await tableClient.tryClaimMilestone('user-1', 2);
+    const secondClaim = await tableClient.tryClaimMilestone('user-1', 2);
 
     // THEN
     expect(firstClaim).toBe(true);
@@ -201,7 +201,7 @@ describe('DynamoDbDonationRepository', () => {
     send.mockRejectedValueOnce(new Error('ProvisionedThroughputExceededException'));
 
     // WHEN / THEN
-    await expect(repository.tryClaimMilestone('user-1', 2)).rejects.toThrow(
+    await expect(tableClient.tryClaimMilestone('user-1', 2)).rejects.toThrow(
       'ProvisionedThroughputExceededException',
     );
   });

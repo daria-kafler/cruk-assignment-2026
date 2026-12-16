@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import type {
   Donation,
-  DonationRepository,
+  DonationStore,
   NotificationPublisher,
   RecordDonationResult,
   ServiceLogger,
@@ -16,20 +16,20 @@ import type { CreateDonationInput } from '../models/validation';
 export const DEFAULT_THANK_YOU_MILESTONE = 2;
 
 export interface DonationServiceDependencies {
-  repository: DonationRepository;
+  store: DonationStore;
   publisher: NotificationPublisher;
   logger: ServiceLogger;
   thankYouMilestone?: number;
 }
 
 export class DonationService {
-  private readonly repository: DonationRepository;
+  private readonly store: DonationStore;
   private readonly publisher: NotificationPublisher;
   private readonly logger: ServiceLogger;
   private readonly thankYouMilestone: number;
 
   constructor(deps: DonationServiceDependencies) {
-    this.repository = deps.repository;
+    this.store = deps.store;
     this.publisher = deps.publisher;
     this.logger = deps.logger;
     this.thankYouMilestone = deps.thankYouMilestone ?? DEFAULT_THANK_YOU_MILESTONE;
@@ -44,8 +44,8 @@ export class DonationService {
       createdAt: new Date().toISOString(),
     };
 
-    const saveResult = await this.repository.save(candidate);
-    const donations = await this.repository.findByUserId(input.userId);
+    const saveResult = await this.store.save(candidate);
+    const donations = await this.store.findByUserId(input.userId);
     const totalDonations = donations.length;
 
     if (!saveResult.created) {
@@ -84,7 +84,7 @@ export class DonationService {
   }
 
   async getUserDonations(userId: string): Promise<UserDonationsResult> {
-    const donations = await this.repository.findByUserId(userId);
+    const donations = await this.store.findByUserId(userId);
     return {
       userId,
       totalDonations: donations.length,
@@ -100,7 +100,7 @@ export class DonationService {
       return false;
     }
 
-    const claimed = await this.repository.tryClaimMilestone(
+    const claimed = await this.store.tryClaimMilestone(
       donation.userId,
       this.thankYouMilestone,
     );

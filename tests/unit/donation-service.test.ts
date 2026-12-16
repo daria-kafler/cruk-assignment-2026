@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type {
   Donation,
-  DonationRepository,
+  DonationStore,
   NotificationPublisher,
   SaveDonationResult,
   ServiceLogger,
 } from '../../src/models/donation';
 import { DonationService } from '../../src/services/donation-service';
 
-function createInMemoryTestRepository(): DonationRepository {
+function createInMemoryStore(): DonationStore {
   const donationsByUser = new Map<string, Donation[]>();
   const claimedMilestones = new Set<string>();
 
@@ -40,14 +40,14 @@ function createInMemoryTestRepository(): DonationRepository {
 }
 
 describe('DonationService', () => {
-  let repository: DonationRepository;
+  let store: DonationStore;
   let publishThankYou: ReturnType<typeof vi.fn<NotificationPublisher['publishThankYou']>>;
   let publisher: NotificationPublisher;
   let logger: ServiceLogger;
   let service: DonationService;
 
   beforeEach(() => {
-    repository = createInMemoryTestRepository();
+    store = createInMemoryStore();
     publishThankYou = vi.fn<NotificationPublisher['publishThankYou']>().mockResolvedValue();
     publisher = { publishThankYou };
     logger = {
@@ -55,7 +55,7 @@ describe('DonationService', () => {
       warn: vi.fn(),
       error: vi.fn(),
     };
-    service = new DonationService({ repository, publisher, logger });
+    service = new DonationService({ store, publisher, logger });
   });
 
   test('records a first donation in GBP without sending a thank-you notification', async () => {

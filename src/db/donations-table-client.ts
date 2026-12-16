@@ -11,7 +11,7 @@ import {
 } from '@aws-sdk/lib-dynamodb';
 import type {
   Donation,
-  DonationRepository,
+  DonationStore,
   SaveDonationResult,
 } from '../models/donation';
 
@@ -54,7 +54,7 @@ function toDonation(item: DonationItem): Donation {
   };
 }
 
-export class DynamoDbDonationRepository implements DonationRepository {
+export class DonationsTableClient implements DonationStore {
   private readonly tableName: string;
   private readonly client: DynamoDbCommandSender;
 

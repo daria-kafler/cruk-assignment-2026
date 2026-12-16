@@ -26,7 +26,7 @@ export type SaveDonationResult =
   | { created: true; donation: Donation }
   | { created: false; donation: Donation };
 
-export interface DonationRepository {
+export interface DonationStore {
   save(donation: Donation): Promise<SaveDonationResult>;
   findByUserId(userId: string): Promise<Donation[]>;
   tryClaimMilestone(userId: string, milestone: number): Promise<boolean>;
