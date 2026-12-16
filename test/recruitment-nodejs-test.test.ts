@@ -1,13 +1,14 @@
-import { expect as expectCDK, matchTemplate, MatchStyle } from '@aws-cdk/assert';
-import * as cdk from '@aws-cdk/core';
-import * as RecruitmentNodejsTest from '../lib/recruitment-nodejs-test-stack';
+import * as cdk from 'aws-cdk-lib';
+import { Template } from 'aws-cdk-lib/assertions';
+import { describe, expect, test } from 'vitest';
+import { RecruitmentNodejsTestStack } from '../lib/recruitment-nodejs-test-stack';
 
-test('Empty Stack', () => {
+describe('RecruitmentNodejsTestStack', () => {
+  test('synthesises an empty stack cleanly', () => {
     const app = new cdk.App();
-    // WHEN
-    const stack = new RecruitmentNodejsTest.RecruitmentNodejsTestStack(app, 'MyTestStack');
-    // THEN
-    expectCDK(stack).to(matchTemplate({
-      "Resources": {}
-    }, MatchStyle.EXACT))
+    const stack = new RecruitmentNodejsTestStack(app, 'MyTestStack');
+    const template = Template.fromStack(stack);
+
+    expect(Object.keys(template.toJSON().Resources ?? {})).toHaveLength(0);
+  });
 });

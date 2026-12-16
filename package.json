@@ -1,31 +1,36 @@
 {
   "name": "recruitment-nodejs-test",
   "version": "0.1.0",
-  "bin": {
-    "recruitment-nodejs-test": "bin/recruitment-nodejs-test.js"
-  },
   "engines": {
-    "node": "^20.12.2",
-    "npm": "^10.5.0"
+    "node": ">=22.0.0",
+    "npm": ">=10.5.0"
   },
   "scripts": {
-    "build": "tsc",
-    "watch": "tsc -w",
-    "test": "jest",
+    "build": "tsc --noEmit",
+    "watch": "tsc --noEmit --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "cdk": "cdk"
   },
-  "devDependencies": {
-    "@aws-cdk/assert": "2.68.0",
-    "@types/jest": "^30.0.0",
-    "@types/node": "26.6.12",
-    "aws-cdk": "2.1150.0",
-    "jest": "^30.5.2",
-    "ts-jest": "^29.4.15",
-    "ts-node": "^10.9.2",
-    "typescript": "~7.0.2"
-  },
   "dependencies": {
-    "@aws-cdk/core": "1.204.0",
-    "source-map-support": "^0.5.21"
+    "@aws-lambda-powertools/logger": "^2.37.0",
+    "@aws-sdk/client-dynamodb": "^3.1191.0",
+    "@aws-sdk/client-sns": "^3.1191.0",
+    "@aws-sdk/lib-dynamodb": "^3.1191.0",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.165",
+    "@types/node": "^26.6.12",
+    "aws-cdk": "^2.1151.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }
