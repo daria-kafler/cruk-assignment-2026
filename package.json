@@ -10,7 +10,8 @@
     "watch": "tsc --noEmit --watch",
     "test": "vitest run",
     "test:watch": "vitest",
-    "cdk": "cdk"
+    "cdk": "cdk",
+    "demo": "tsx src/demo.ts"
   },
   "dependencies": {
     "@aws-lambda-powertools/logger": "^2.37.0",
