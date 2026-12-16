@@ -1,3 +1,6 @@
+/**
+ * Runtime validation for incoming GBP donation creation requests.
+ */
 import { z } from 'zod';
 
 const createDonationSchema = z.object({
