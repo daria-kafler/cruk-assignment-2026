@@ -16,8 +16,8 @@ flowchart LR
     RecordFn -->|"PutItem + Consistent Query"| DDB[("DynamoDB: DonationsTable")]
     ListFn -->|"Consistent Query"| DDB
     RecordFn -->|"Publish once on 1 -> 2"| SNS["SNS: ThankYouNotificationsTopic"]
-    RecordFn -.->|"JSON Logs & X-Ray"| CW["CloudWatch & X-Ray"]
-    ListFn -.->|"JSON Logs & X-Ray"| CW
+    RecordFn -.->|"JSON Logs"| CW["CloudWatch Logs & Alarms"]
+    ListFn -.->|"JSON Logs"| CW
 ```
 
 ### Project structure
@@ -65,7 +65,7 @@ In a single terminal (no AWS account or second window needed), `npm run demo` in
 
 ## API
 
-All amounts are in **GBP** — Cancer Research UK is a UK charity, so fixing input currency to GBP keeps validation simple while returning `"currency": "GBP"` in responses so payloads remain self-describing for any client. Endpoints are unauthenticated as requested in the assignment brief.
+All amounts are in GBP — Cancer Research UK is a UK charity, so fixing input currency to GBP keeps validation simple while returning `"currency": "GBP"` in responses so payloads remain self-describing for any client. Endpoints are unauthenticated as requested in the assignment brief.
 
 | Endpoint | Purpose | Responses |
 | --- | --- | --- |
@@ -121,38 +121,20 @@ curl -i https://53eq7uq3l6.execute-api.eu-west-2.amazonaws.com/v1/users/reviewer
 
 ---
 
-## Scaling & Observability in Production
+## Scaling & Observability
 
-### Scaling
-- **Already in place:** 
-  Serverless auto-scaling with API Gateway stage throttling (`100 req/s`, burst `200`), stateless Node.js 26 ARM64 Lambdas, and on-demand DynamoDB (`PAY_PER_REQUEST`).
+### Already in place
+- **Auto-scaling defaults:** AWS Lambda and on-demand DynamoDB scale automatically with traffic, and API Gateway rate-limits requests to protect against sudden spikes.
+- **Structured JSON logging:** Logs are written as JSON (using `@aws-lambda-powertools/logger`) with a `correlationId`, `userId`, and `donationId` so individual requests are easy to search in CloudWatch. *(Run `npm run demo` to see the JSON log output locally.)*
+- **Error alerting:** A CloudWatch alarm flags unhandled errors on `record-donation`.
 
-- **Next at higher scale:**
-  - **Async notification outbox (at higher scale):** For major campaign spikes (e.g. Stand Up To Cancer telethons), replace synchronous SNS calls inside `record-donation` with **DynamoDB Streams → EventBridge Pipes / SQS (+ Dead-Letter Queue) → Notification Lambda**. This lowers API latency and adds automatic retries with a DLQ for failed deliveries.
-  - **O(1) donation counts (at higher scale):** Today `findByUserId` runs a strongly consistent query on `USER#<id>`. For high-frequency donors with thousands of donations, maintain a materialised `SUMMARY` counter atomically via `TransactWriteItems` alongside each donation write.
-  - **Burst & abuse protection (at higher scale):** Pair API Gateway usage plans with **AWS WAF**, configure **Lambda Provisioned Concurrency** ahead of scheduled TV spikes, and set reserved concurrency per function.
-  - **Data durability & security (for production):** Switch DynamoDB to `RemovalPolicy.RETAIN` + Point-in-Time Recovery (PITR), add Cognito/JWT or IAM authentication, and validate upstream payment provider webhooks (e.g. Stripe signatures).
-
-### Logging, monitoring & debugging at scale
-- **Already in place:**
-  - **Structured JSON logs:** `@aws-lambda-powertools/logger` emits JSON logs with `correlationId`, `userId`, and `donationId` to dedicated CloudWatch Log Groups (14-day retention), alongside JSON access logs from API Gateway. *(Run `npm run demo` to see the exact JSON log output locally.)*
-  - **Distributed tracing:** AWS X-Ray active tracing is enabled on API Gateway and both Lambdas to isolate cold starts, DynamoDB latency, and SNS latency.
-  - **Error alerting:** A CloudWatch Alarm (`RecordDonationErrorsAlarm`) monitors unhandled errors on `record-donation`.
-  - **CloudWatch Logs Insights ready:** Structured JSON logs support immediate incident queries:
-    ```sql
-    fields @timestamp, level, correlationId, userId, message, error
-    | filter level = "ERROR"
-    | sort @timestamp desc
-    | limit 50
-    ```
-- **Next at higher scale:**
-  - Propagate `correlationId` into SNS message attributes for end-to-end tracing across downstream consumers.
-  - Emit custom CloudWatch Embedded Metric Format (EMF) business metrics (`DonationsRecorded`, `ThankYouSent`, `ThankYouPublishFailures`) and route SLO-based alarms (5xx rate, DLQ depth > 0) to PagerDuty/Slack.
+### How I would evolve it for high traffic
+- **Async notification retries:** Put an SQS queue (with a Dead-Letter Queue) in front of SNS so failed notifications retry automatically without slowing down the API.
+- **Production hardening:** Turn on automatic DynamoDB backups, protect the table from accidental deletion, and add authentication and payment webhook checks.
 
 ---
 
 ## Possible Next Steps
 
-- **Gamified milestones:** Support a configurable milestone list (e.g. `2, 5, 10, 25`) with tailored messages — the `MILESTONE#<n>` sort-key schema already supports this without database changes.
-- **Notification retries & DLQ:** Decouple SNS publishing behind SQS + a Dead-Letter Queue.
-- **CI/CD:** GitHub Actions pipeline running `npm run build`, `npm test`, and `cdk diff` on PRs, with OIDC-based `cdk deploy` across environments.
+- **Gamified milestones:** Support an escalating milestone list (e.g. `2, 5, 10, 25`) with tailored thank-you messages — the `MILESTONE#<n>` sort-key schema already supports this without database changes.
+- **CI/CD:** Add a GitHub Actions workflow running `npm run build`, `npm test`, and `cdk diff` on pull requests.
