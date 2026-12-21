@@ -17,7 +17,7 @@
     "@aws-lambda-powertools/logger": "^2.37.0",
     "@aws-sdk/client-dynamodb": "^3.1191.0",
     "@aws-sdk/client-sns": "^3.1191.0",
-    "@aws-sdk/lib-dynamodb": "^3.1191.0",
+    "@aws-sdk/lib-dynamodb": "^3.1193.0",
     "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.8.1",
     "zod": "^4.6.7"
